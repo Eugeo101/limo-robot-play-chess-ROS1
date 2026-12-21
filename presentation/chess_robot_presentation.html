@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Autonomous Chess-Playing Mobile Manipulator (ROS 1 Noetic)</title>
+<style>
+  :root {
+    --bg: #070D1A;
+    --card: #0F1A2E;
+    --card2: #152440;
+    --border: #253A60;
+    --cyan: #38BDF8;
+    --emerald: #34D399;
+    --amber: #FBBF24;
+    --magenta: #F472B6;
+    --violet: #A78BFA;
+    --red: #F87171;
+    --text: #F8FAFC;
+    --muted: #94A3B8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+    user-select: none;
+  }
+  .deck { width: 100vw; height: 100vh; position: relative; }
+  .slide {
+    position: absolute; inset: 0;
+    padding: 40px 58px 60px;
+    display: flex; flex-direction: column;
+    opacity: 0; pointer-events: none;
+    transform: translateX(30px) scale(0.99);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    background:
+      radial-gradient(ellipse at 92% 8%, rgba(56,189,248,0.10), transparent 45%),
+      radial-gradient(ellipse at 8% 92%, rgba(167,139,250,0.08), transparent 45%),
+      var(--bg);
+  }
+  .slide.active { opacity: 1; pointer-events: auto; transform: translateX(0) scale(1); }
+
+  .hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+  .tag { font-size: 12px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; color: var(--cyan); }
+  .slide-num { font-size: 13px; color: var(--muted); font-weight: 600; }
+  h1 { font-size: 46px; font-weight: 800; line-height: 1.12; letter-spacing: -0.6px; }
+  h2 { font-size: 31px; font-weight: 800; line-height: 1.15; margin-bottom: 10px; }
+  h3 { font-size: 17.5px; font-weight: 700; margin-bottom: 8px; color: var(--cyan); }
+  .subtitle { font-size: 18.5px; color: #CBD5E1; line-height: 1.45; }
+  .accent { color: var(--cyan); }
+  .em { color: var(--emerald); }
+  .am { color: var(--amber); }
+  .mg { color: var(--magenta); }
+
+  .body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 16px; min-height: 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: stretch; }
+  .grid2-wide { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 22px; align-items: center; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+
+  .card {
+    background: linear-gradient(160deg, var(--card), rgba(15,26,46,0.78));
+    border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.32);
+  }
+  .card.hl-cyan { border-color: rgba(56,189,248,0.55); }
+  .card.hl-em { border-color: rgba(52,211,153,0.55); }
+  .card.hl-am { border-color: rgba(251,191,36,0.55); }
+  .card.hl-mg { border-color: rgba(244,114,182,0.55); }
+
+  ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  li { font-size: 15px; line-height: 1.42; color: #E2E8F0; padding-left: 18px; position: relative; }
+  li::before { content: "▸"; position: absolute; left: 0; color: var(--cyan); font-weight: 700; }
+  li strong { color: #FFFFFF; }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 6px; }
+  .kpi {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 16px; text-align: center;
+  }
+  .kpi .val { font-size: 28px; font-weight: 800; color: var(--emerald); }
+  .kpi .lbl { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+
+  .pill {
+    display: inline-block; padding: 4px 11px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 700; letter-spacing: 0.4px;
+    background: rgba(56,189,248,0.14); color: var(--cyan); border: 1px solid rgba(56,189,248,0.35);
+    margin: 3px 4px 3px 0;
+  }
+  .pill.em { background: rgba(52,211,153,0.14); color: var(--emerald); border-color: rgba(52,211,153,0.35); }
+  .pill.am { background: rgba(251,191,36,0.14); color: var(--amber); border-color: rgba(251,191,36,0.35); }
+  .pill.mg { background: rgba(244,114,182,0.14); color: var(--magenta); border-color: rgba(244,114,182,0.35); }
+  .pill.red { background: rgba(248,113,113,0.14); color: var(--red); border-color: rgba(248,113,113,0.35); }
+
+  .fig {
+    width: 100%; border-radius: 12px; border: 1px solid var(--border);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45); display: block; object-fit: contain;
+    max-height: 410px; background: #0B1220;
+  }
+  .caption { font-size: 12.5px; color: var(--muted); text-align: center; margin-top: 6px; }
+
+  .flow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .fbox {
+    flex: 1; background: var(--card2); border: 1px solid var(--border); border-radius: 12px;
+    padding: 13px 10px; text-align: center;
+  }
+  .fbox .ft { font-size: 13.5px; font-weight: 800; color: var(--cyan); margin-bottom: 4px; }
+  .fbox .fd { font-size: 12px; color: #CBD5E1; line-height: 1.35; }
+  .farrow { font-size: 20px; color: var(--amber); font-weight: 800; }
+
+  a.btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 18px; border-radius: 10px; text-decoration: none;
+    font-size: 13.5px; font-weight: 700; transition: transform 0.15s;
+    background: linear-gradient(135deg, #0284C7, #2563EB); color: white;
+    border: 1px solid rgba(56,189,248,0.5);
+  }
+  a.btn.sec { background: var(--card2); color: var(--cyan); border-color: var(--border); }
+  a.btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+
+  .vid-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .vcard {
+    background: var(--card); border: 1px solid var(--border); border-radius: 11px;
+    padding: 10px 12px; cursor: pointer; transition: transform 0.15s, border-color 0.15s;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
+  }
+  .vcard:hover { transform: translateY(-2px); border-color: var(--cyan); background: var(--card2); }
+  .vcard .vnum { font-size: 10.5px; font-weight: 800; color: var(--amber); letter-spacing: 1px; }
+  .vcard .vtitle { font-size: 13px; font-weight: 700; color: #FFF; line-height: 1.25; }
+  .vcard .vfile { font-size: 10.5px; color: var(--cyan); font-family: monospace; word-break: break-all; }
+
+  .modal {
+    position: fixed; inset: 0; background: rgba(3,7,18,0.92);
+    display: none; align-items: center; justify-content: center; flex-direction: column; z-index: 100; padding: 24px;
+  }
+  .modal.open { display: flex; }
+  .modal video { max-width: 90vw; max-height: 76vh; border-radius: 12px; border: 2px solid var(--cyan); background: #000; }
+  .modal-bar { display: flex; justify-content: space-between; align-items: center; width: min(90vw, 1100px); margin-bottom: 10px; }
+  .modal-close { background: #EF4444; color: #FFF; border: none; border-radius: 8px; padding: 8px 16px; font-weight: 700; cursor: pointer; font-size: 14px; }
+
+  .nav {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 48px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 28px; background: rgba(7,13,26,0.92); border-top: 1px solid var(--border); z-index: 50;
+  }
+  .progress { position: fixed; bottom: 48px; left: 0; height: 3px; background: linear-gradient(90deg, var(--cyan), var(--emerald)); transition: width 0.3s; z-index: 51; }
+  .nav-btns { display: flex; gap: 8px; }
+  .nav button { background: var(--card2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 14px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  .nav button:hover { border-color: var(--cyan); color: var(--cyan); }
+  .nav .hint { font-size: 12.5px; color: var(--muted); }
+  code { background: rgba(56,189,248,0.12); color: #7DD3FC; padding: 1px 6px; border-radius: 5px; font-size: 13px; }
+
+  @media print {
+    html, body { overflow: visible; height: auto; }
+    .nav, .progress, .modal { display: none !important; }
+    .slide { position: relative; opacity: 1 !important; transform: none !important; page-break-after: always; height: 100vh; }
+  }
+</style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+  <!-- PAGE 1: TITLE -->
+  <section class="slide active">
+    <div class="hdr">
+      <span class="tag">ROS 1 Noetic &bull; Autonomous Mobile Manipulation</span>
+      <span class="slide-num">01 / 15</span>
+    </div>
+    <div class="body" style="justify-content:center; gap:22px;">
+      <div>
+        <span class="pill">100% Stock AgileX LIMO Pro</span>
+        <span class="pill em">myCobot 280 (6-DOF)</span>
+        <span class="pill am">MoveIt 1 + FlexBE</span>
+        <span class="pill mg">Stockfish 11 UCI + RGB-D Vision</span>
+      </div>
+      <h1>Autonomous Chess-Playing<br/><span class="accent">Mobile Manipulator</span></h1>
+      <p class="subtitle" style="max-width:880px;">
+        End-to-end chess perception, drift-free navigation, MoveIt manipulation, Stockfish 11 UCI,
+        and FlexBE autonomy on <strong>100% unmodified stock robot hardware</strong> (no wrist camera,
+        no custom camera tilt mount) — engineered in Gazebo 11 with a dedicated real-hardware layer.
+      </p>
+      <div class="kpi-row">
+        <div class="kpi"><div class="val">80 / 80</div><div class="lbl">100% Square + Graveyard Reach</div></div>
+        <div class="kpi"><div class="val">&plusmn;1.5 mm</div><div class="lbl">Drift-Free Multi-Sensor Dock</div></div>
+        <div class="kpi"><div class="val">0&deg; Stock</div><div class="lbl">No Wrist Cam / No Tilt Mod</div></div>
+        <div class="kpi"><div class="val">White &amp; Black</div><div class="lbl">ArUco Auto-Detected Side</div></div>
+      </div>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:4px;">
+        <a class="btn" href="https://github.com/Eugeo101/limo-robot-play-chess-ROS1" target="_blank">GitHub Repository &rarr;</a>
+        <a class="btn sec" href="https://github.com/Eugeo101/limo-robot-play-chess-ROS1#readme" target="_blank">Technical README &amp; Specs</a>
+        <a class="btn sec" href="https://github.com/Eugeo101/limo-robot-play-chess-ROS1/blob/main/setup_real_hw.md" target="_blank">Real-Hardware Field Manual</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 2: REACHABILITY & DUAL-SIDE AUTO-DETECTION -->
+  <section class="slide">
+    <div class="hdr">
+      <span class="tag">Core Workspace Challenge &bull; 100% Reachability &amp; Dual-Side Play</span>
+      <span class="slide-num">02 / 15</span>
+    </div>
+    <h2>100% (80/80) Arm Reachability &amp; <span class="accent">ArUco Side Auto-Detection</span></h2>
+    <div class="body">
+      <div class="grid2-wide">
+        <div>
+          <img class="fig" src="assets/reachability_heatmap.png" alt="80/80 Arm Reachability Heatmap" />
+          <div class="caption">All 64 board squares + 16 right-side graveyard slots stay strictly within myCobot's 275 mm top-down envelope (worst = 270.1 mm)</div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="card hl-mg">
+            <h3>Play WHITE or BLACK &mdash; Zero Reprogramming</h3>
+            <ul>
+              <li>World frame, physical table &amp; right-side 2&times;8 graveyard stay <strong>100% fixed</strong>.</li>
+              <li>Rotate chessboard 180&deg;: Black pieces &amp; front ArUco IDs <span class="mg"><strong>[2, 3]</strong></span> face the robot (vs. <span class="accent"><strong>[0, 1]</strong></span> for White).</li>
+              <li>At startup, FlexBE reads the front ArUco IDs and automatically decides whether Robot plays <strong>1st (WHITE)</strong> or <strong>waits for Human (BLACK)</strong>!</li>
+            </ul>
+          </div>
+          <div class="card hl-am">
+            <h3>Geometric Minimum-Reach Routing</h3>
+            <ul>
+              <li>6 collision-free side-docking presets (3 left, 3 right) keep wheels <code>+8 mm</code> outside the tabletop.</li>
+              <li>Euclidean minimum-reach solver automatically assigns every square &amp; graveyard slot to its optimal lane for any board size &amp; play side.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 3: HARDWARE-COUPLED CONFIGURATION & MINIMAX GRIPPER -->
+  <section class="slide">
+    <div class="hdr">
+      <span class="tag">System Configuration &bull; Coupled Hardware Constraints</span>
+      <span class="slide-num">03 / 15</span>
+    </div>
+    <h2>Hardware-Coupled Configurator &amp; <span class="em">Minimax Gripper Math</span></h2>
+    <div class="body">
+      <div class="grid2-wide">
+        <div>
+          <img class="fig" src="assets/gripper_clearance_chart.png" alt="Minimax Gripper Optimization Chart" />
+          <div class="caption">Exact 4-bar parallel linkage inversion from Collada finger meshes (<code>gripper_left1/right1.dae</code>)</div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="card hl-cyan">
+            <h3>Coupled Wizard (<code>configure_match.py</code>)</h3>
+            <ul>
+              <li>Prompts in physical dependency order: <strong>Play Side &rarr; Piece Width &rarr; Piece Height &rarr; Board Size &rarr; Table Size</strong>.</li>
+              <li><strong>Piece Width (10–17 mm)</strong> locks minimum square size so jaws clear neighbors (<code>17 mm</code> auto-locks <code>35 mm</code> board!).</li>
+              <li><strong>Piece Height (40–70 mm)</strong> scales all 6 Staunton models &amp; clamps max table height (<code>&le; 140 mm</code> / <code>225 - travel</code>).</li>
+              <li>Auto-verifies <strong>80/80 reach &le; 275 mm</strong> &amp; regenerates <code>board_sim.yaml</code> + Gazebo world!</li>
+            </ul>
+          </div>
+          <div class="card hl-em">
+            <h3>Dynamic Minimax Gripper Clearance</h3>
+            <ul>
+              <li>Jaw thickness = <code>13.15 mm/finger</code> &rarr; <strong><code>q_open = -0.461 rad</code></strong> equalizes inner &amp; outer clearance to <strong>+2.7 mm per side</strong>; <strong><code>q_close = -0.565 rad</code></strong> (<code>13.7 mm</code>) grips <code>14 mm</code> waist cleanly.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 4: STEP 1 — ROBOT DESCRIPTION -->
+  <section class="slide">
+    <div class="hdr">
+      <span class="tag">Step 1 &bull; Robot Description &amp; ros_control</span>
+      <span class="slide-num">04 / 15</span>
+    </div>
+    <h2>Step 1: Stock LIMO Pro + myCobot 280 <span class="accent">URDF &amp; Controllers</span></h2>
+    <div class="body">
+      <div class="grid2">
+        <div class="card hl-cyan">
+          <h3>Unified Hardware Model (<code>robot_description</code>)</h3>
+          <ul>
+            <li><strong>100% Stock AgileX LIMO Pro:</strong> 4WD skid-steer chassis (<code>&plusmn;95 mm</code> wheels, <code>90 mm</code> wheel height), stock <code>0&deg;</code> Orbbec DaBai RGB-D at <code>(x=+84, z=180 mm)</code>, stock front-bay YDLIDAR T-mini Pro (<code>&plusmn;120&deg;</code> unobstructed).</li>
+            <li><strong>Flush-Mounted myCobot 280:</strong> <code>joint1</code> seated at <code>(-30, 0, 145.5 mm)</code> in <code>base_footprint</code> for maximum tabletop reach, plus virtual <code>tcp_link</code> centered between parallel rubber finger pads.</li>
+            <li><strong>Mimic Joint Limits Fix:</strong> Widened <code>gripper_left3_to_left1</code> &amp; <code>right3_to_right1</code> from <code>&plusmn;0.5</code> to <code>&plusmn;0.7 rad</code> to match physical closing travel!</li>
+          </ul>
+        </div>
+        <div class="card hl-am">
+          <h3>Physics &amp; Controller Tuning (<code>robot_gripper_controller</code>)</h3>
+          <ul>
+            <li><strong>Solved Gazebo Skid-Steer Stall:</strong> Removed mismatched <code>fdir1</code> axis on rotated wheel cylinders &rarr; isotropic rubber friction (<code>mu1=mu2=0.8</code>, <code>kp=1e6, kd=100</code>) for crisp 90&deg; turns!</li>
+            <li><strong><code>ros_control</code> Action Interfaces:</strong> <code>FollowJointTrajectory</code> controllers for 6-DOF <code>arm_controller</code>, master <code>gripper_controller</code>, and rigid 5-joint mimic mirroring.</li>
+            <li><strong>CPU-Balanced Sensor Rates:</strong> 6 Hz RGB, 4 Hz Depth, 6 Hz LiDAR, 30 Hz IMU/odom preserve high Gazebo Real-Time Factor without starving <code>/joint_states</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 5: STEP 2 — SIMULATION WORLD -->
+  <section class="slide">
+    <div class="hdr">
+      <span class="tag">Step 2 &bull; Procedural Simulation World &amp; Pieces</span>
+      <span class="slide-num">05 / 15</span>
+    </div>
+    <h2>Step 2: Procedural Gazebo World, Pieces &amp; <span class="em">Gravity Physics</span></h2>
+    <div class="body">
+      <div class="grid2">
+        <div class="card hl-em">
+          <h3>Procedural Environment (<code>generate_world.py</code>)</h3>
+          <ul>
+            <li>Generates the entire Gazebo 11 world directly from <code>board_sim.yaml</code>: <code>4.0 &times; 4.0 m</code> walled room (LiDAR reference), seated human opponent, compact pedestal table (bottom <code>107 mm &gt; 90 mm</code> wheel top), fixed right-side 2&times;8 graveyard, and 4 crisp <code>44 mm</code> <code>DICT_4X4_50</code> ArUco markers.</li>
+            <li><strong>Slim Staunton Pieces (<code>piece_models.py</code>):</strong> Distinct visual silhouettes (pawn &rarr; king) scaled dynamically to user-configured waist width &amp; king height.</li>
+          </ul>
+        </div>
+        <div class="card hl-cyan">
+          <h3>Piece Manager, Gravity Drop &amp; Scenarios</h3>
+          <ul>
+            <li><strong>Real Kinematic Gravity Drop:</strong> On release at height <code>z0</code>, pieces free-fall at 50 Hz via <code>z(t) = z0 - 0.5*g*t&sup2;</code> (<code>g = 9.81 m/s&sup2;</code>) onto the board or floor — realistic gravity without ODE tipping or RTF loss!</li>
+            <li><strong>Instant 7-Scenario Demo Loader (<code>setup_scenario.py</code>):</strong> Spawns exact FEN positions in 3 s to test captures, castling, promotion &amp; checkmate without restarting Gazebo.</li>
+            <li><strong>Automated Unit Tests:</strong> <code>16/16</code> <code>pytest</code> checks verify geometry, FOV, reachability, clearances, SDF XML &amp; dual-side rotation.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 6: STEP 3 — MANIPULATION SETUP (MOVEIT 1) -->
+  <section class="slide">
+    <div class="hdr">
+      <span class="tag">Step 3 &bull; Manipulation Planning (MoveIt 1)</span>
+      <span class="slide-num">06 / 15</span>
+    </div>
+    <h2>Step 3: MoveIt 1 Configuration &amp; <span class="am">Cartesian Pick-and-Place</span></h2>
+    <div class="body">
+      <div class="grid2">
+        <div class="card hl-am">
+          <h3>MoveIt Planning Groups (<code>limo_mycobot_moveit_config</code>)</h3>
+          <ul>
+            <li><strong><code>arm</code> group:</strong> 6-DOF chain <code>joint1 &rarr; tcp_link</code> using OMPL <code>RRTConnect</code> + KDL IK.</li>
+            <li><strong><code>gripper</code> group:</strong> <code>gripper_controller</code> with dynamic minimax open/close joint targets.</li>
+            <li><strong>Live Planning Scene Obstacles:</strong> Transforms <code>chess_table</code>, <code>human_opponent</code>, and attached <code>held_piece</code> collision cylinder into live <code>base_footprint</code> at every docking pose.</li>
+            <li><strong>Execution Robustness:</strong> Tuned <code>goal_time=5.0</code>, <code>allowed_execution_duration_scaling=4.0</code>, and <code>allowed_start_tolerance=0.10</code> for low-RTF stability.</li>
+          </ul>
+        </div>
+        <div class="card hl-cyan">
+          <h3>Vertical Cartesian Precision &amp; Edge-Case Fixes</h3>
+          <ul>
+            <li><strong>Vertical Descent &amp; Lift:</strong> <code>compute_cartesian_path</code> (5 mm step) with 6-yaw fallback threads fingers straight down between crowded pieces.</li>
+            <li><strong>Tight Inner-Corner Fix (<code>h1 &rarr; g2</code>):</strong> Always folds <code>arm &rarr; home &rarr; ready</code> between pick and place — even on same-preset moves — resetting cramped elbows &amp; joint limits!</li>
+            <li><strong>Zero-Crash Safety:</strong> Pure-Python <code>/joint_states</code> start-state builder (eliminated C++ MoveIt segfault) + <code>_direct_arm_home()</code> fallback trajectory if MoveIt ever aborts folding home.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 7: STEP 4 — PERCEPTION PART 1 (3D RECOVERY) -->
+  <section class="slide">
+    <div class="hdr">
+      <span class="tag">Step 4 &bull; Perception Part-1 (3D Board Pose Recovery)</span>
+      <span class="slide-num">07 / 15</span>
+    </div>
+    <h2>Step 4: Grazing-Angle ArUco &amp; <span class="accent">6-DOF Pose Recovery</span></h2>
+    <div class="body" style="gap:18px;">
+      <div class="flow">
+        <div class="fbox" style="border-color:rgba(56,189,248,0.5);"><div class="ft">1. Lower-ROI 3.5&times;</div><div class="fd">Vertical stretch turns<br/>~9 px grazing markers<br/>into ~32 px squares</div></div>
+        <div class="farrow">&rarr;</div>
+        <div class="fbox" style="border-color:rgba(52,211,153,0.5);"><div class="ft">2. IPPE solvePnP</div><div class="fd">Planar 6-DOF pose +<br/>LM refine; rejects<br/>flips (<code>z_up &gt; 0.70</code>)</div></div>
+        <div class="farrow">&rarr;</div>
+        <div class="fbox" style="border-color:rgba(251,191,36,0.5);"><div class="ft">3. Gravity Leveling</div><div class="fd">Locks roll = pitch = 0&deg;<br/>in <code>base_footprint</code><br/>(zero &plusmn;4 cm Z-tilt!)</div></div>
+        <div class="farrow">&rarr;</div>
+        <div class="fbox" style="border-color:rgba(244,114,182,0.5);"><div class="ft">4. TF &amp; Side Lock</div><div class="fd">Median XYZ + circular<br/>mean yaw; publishes<br/><code>[0,1]</code> W / <code>[2,3]</code> B</div></div>
+      </div>
+      <div class="grid2">
+        <div class="card hl-cyan">
+          <h3>Why Standard ArUco Fails Here</h3>
+          <ul>
+            <li>With the stock horizontal DaBai camera (`0&deg;` tilt), flat tabletop markers shrink to just <code>~9 px</code> vertically at <code>observe_front</code>.</li>
+            <li>Stretching only the tabletop ROI (`v &ge; 200`) by <code>3.5&times;</code> with <code>INTER_LINEAR</code> + <code>adaptiveThreshWinSizeMin=7</code> restores crisp corners while keeping CPU ultra-low!</li>
+          </ul>
+        </div>
+        <div class="card hl-mg">
+          <h3>Full 3D Square Mapping + Auto Side Detection</h3>
+          <ul>
+            <li>Broadcasts live TF <code>camera_color_optical_frame &rarr; chessboard_detected</code>, recovering the exact 3D position of all 64 squares &amp; 16 graveyard slots.</li>
+            <li>Front-view yaw check (`|yaw &plusmn; 90&deg;| &lt; 0.45 rad`) ensures side scans (`observe_left/right`) <strong>never</strong> accidentally flip the detected robot side!</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 8: STEP 5 — PERCEPTION PART 2 (MAP PROJECTION) -->
+  <section class="slide">
+    <div class="hdr">
+      <span class="tag">Step 5 &bull; Perception Part-2 (3D Map Projection &amp; Occlusion Fusion)</span>
+      <span class="slide-num">08 / 15</span>
+    </div>
+    <h2>Step 5: 3D RGB-D Voxel Projection &amp; <span class="em">Multi-View Fusion</span></h2>
+    <div class="body">
+      <div class="grid2">
+        <div class="card hl-em">
+          <h3>3D Voxel Projection (<code>board_classifier.py</code>)</h3>
+          <ul>
+            <li>Back-projects DaBai depth pixels directly into the 3D <code>chessboard_detected</code> frame and bins points into each square's inner 75% 3D column:
+              <strong>piece volume</strong> (<code>12 mm .. king_height+8 mm</code>) vs. <strong>empty board</strong> (<code>&plusmn;8 mm</code>).</li>
+            <li><strong>Zero 2D Perspective Bleed:</strong> Tall pieces in front never corrupt background squares!</li>
+            <li><strong>Piece Color:</strong> Projects each square's 3D piece points into RGB to classify White vs. Black luminance (with lazy <code>&lt; 0.31 m</code> HSV fallback).</li>
+            <li><strong>Confidence Map:</strong>
+              <span class="pill em">Green &ge; 0.80</span>
+              <span class="pill am">Yellow 0.55–0.80</span>
+              <span class="pill red">Red &lt; 0.55 (Occluded)</span>
+            </li>
+          </ul>
+        </div>
+        <div class="card hl-mg">
+          <h3>Active Vision &amp; Pose-Gated Multi-View Fusion</h3>
+          <ul>
+            <li><strong>Active-Vision Micro-Sweep:</strong> Symmetric <code>+4 cm / -4 cm</code> peek at <code>observe_front</code> breaks thin pawn shadows rapidly.</li>
+            <li><strong>3-View Probabilistic Fusion:</strong> If occlusion persists, robot flanks to <code>observe_left</code> &amp; <code>observe_right</code>, requires fresh ArUco lock (<code>pose_fresh=True</code>) to reject drifted views, weights <code>&ge;2</code>-marker views <code>1.25&times;</code>, and accumulates Bayesian class evidence <code>{w, b, .}</code> up to <code>0.98</code> confidence!</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 9: STEP 6 — NAVIGATION (BASE DRIVER) -->
+  <section class="slide">
+    <div class="hdr">
+      <span class="tag">Step 6 &bull; Navigation (Base Driver) &amp; Pick-Place Execution</span>
+      <span class="slide-num">09 / 15</span>
+    </div>
+    <h2>Step 6: Drift-Free LiDAR+IMU Navigation &amp; <span class="am">Safe Docking</span></h2>
+    <div class="body">
+      <div class="grid2">
+        <div class="card hl-am">
+          <h3>Multi-Sensor Fusion (<code>base_driver.py</code>)</h3>
+          <ul>
+            <li><strong>Zero Skid-Steer Drift (&plusmn;1.5 mm):</strong> Fuses <code>/limo/imu</code> (drift-free yaw), <code>/odom</code> (high-rate dead reckoning rotated into IMU frame, paused during spins), and prior-gated <strong>T-mini Pro LiDAR wall consensus</strong>.</li>
+            <li><strong><code>PIVOT_90 = 81 mm</code> Pre-Compensation:</strong> Predicts and cancels real skid-steer rear-axle lateral swing on every 90&deg; turn!</li>
+            <li><strong>Fast Same-Lane Sliding:</strong> Moves smoothly along <code>play_left_*</code> / <code>play_right_*</code> without unnecessary 90&deg; turns.</li>
+          </ul>
+        </div>
+        <div class="card hl-cyan">
+          <h3>Closed-Loop Safety &amp; Precision Execution</h3>
+          <ul>
+            <li><strong>Dynamic Table Keep-Out Guard:</strong> Derived directly from <code>table_bounds_world()</code> — if lateral slip ever triggers keep-out (3-tick debounce), robot automatically stops, backs out to <code>stage_x</code>, re-locks LiDAR/IMU, and retries!</li>
+            <li><strong>6 Side-Docking Presets + 3 Observe Poses:</strong> Guarantees <code>+8 mm</code> wheel clearance from table AND static LiDAR snap (<code>0.45 s</code>) right before computing MoveIt square targets.</li>
+            <li><strong>Live Progress Streaming:</strong> Streams every base &amp; arm sub-step over <code>/chess_manipulation/progress</code> straight into FlexBE.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 10: STEP 7 — CHESS ENGINE -->
+  <section class="slide">
+    <div class="hdr">
+      <span class="tag">Step 7 &bull; Chess Intelligence &amp; Pure-Vision Move Validation</span>
+      <span class="slide-num">10 / 15</span>
+    </div>
+    <h2>Step 7: Stockfish 11 UCI Engine &amp; <span class="accent">Turn-Locked Human CLI</span></h2>
+    <div class="body">
+      <div class="grid2">
+        <div class="card hl-cyan">
+          <h3>Game Brain (<code>chess_engine_node.py</code>)</h3>
+          <ul>
+            <li><strong>Stockfish 11 UCI + Alpha-Beta Fallback:</strong> Clean thread-safe subprocess UCI wrapper (<code>/usr/games/stockfish</code>) with built-in depth-3 minimax fallback.</li>
+            <li><strong>Zero-Copy Legal Move Matcher:</strong> Evaluates every legal move in-place (<code>push/pop</code>) weighted by Step 5 confidence — ignoring red occluded squares while confirming visible moves cleanly.</li>
+            <li><strong>Promotion Deduplication &amp; Steady-State Debounce:</strong> Groups <code>(from, to)</code> promotion variants so <code>q/r/b/n</code> never tie; requires 3.0 s persistent square change before escalating to side views.</li>
+            <li><strong>Full Rule Expansion:</strong> 2-step captures (<code>victim &rarr; graveyard</code>, then attacker), en passant, castling, promotion, checkmate &amp; draw detection for both sides!</li>
+          </ul>
+        </div>
+        <div class="card hl-em">
+          <h3>Side-Aware Human CLI (<code>human_cli.py</code>)</h3>
+          <ul>
+            <li><strong>Automatic Side &amp; Turn Lock:</strong> Subscribes to <code>/chess_engine/robot_color</code> and <code>/chess_match/human_turn_ready</code> — enforces strictly legal WHITE or BLACK moves and locks input while the robot moves.</li>
+            <li><strong>1–2 Move Queueing:</strong> Accepts 1 or 2 moves (e.g. <code>e7e5, d7d5</code>), waits for the robot's reply, validates move 2, and cancels both if move 1 fails.</li>
+            <li><strong>Interactive Promotion &amp; Clean Finish:</strong> Prompts <code>[q/r/b/n]</code> on human promotion (zero ghost pawn) and prints winner &amp; exits cleanly on <code>GAME_OVER</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 11: STEP 8 — ROBOT BEHAVIOR (FLEXBE) -->
+  <section class="slide">
+    <div class="hdr">
+      <span class="tag">Step 8 &bull; Autonomous State Machine Orchestration</span>
+      <span class="slide-num">11 / 15</span>
+    </div>
+    <h2>Step 8: FlexBE Behavior Engine (<span class="mg">PlayChessMatchSM</span>)</h2>
+    <div class="body" style="gap:18px;">
+      <div class="card hl-cyan" style="padding:16px 20px;">
+        <div style="font-size:13.5px; font-weight:700; color:var(--amber); margin-bottom:10px;">Autonomous Match Loop (Zero Manual Intervention)</div>
+        <div class="flow">
+          <div class="fbox"><div class="ft">Detect_Side_Drive</div><div class="fd"><code>observe_front</code></div></div>
+          <div class="farrow">&rarr;</div>
+          <div class="fbox" style="border-color:var(--emerald);"><div class="ft" style="color:var(--emerald);">Detect_Robot_Side</div><div class="fd"><code>[0,1]</code> WHITE &rarr; Play<br/><code>[2,3]</code> BLACK &rarr; Wait</div></div>
+          <div class="farrow">&rarr;</div>
+          <div class="fbox"><div class="ft">Compute_Robot_Move</div><div class="fd">Stockfish UCI</div></div>
+          <div class="farrow">&rarr;</div>
+          <div class="fbox"><div class="ft">Execute_Robot_Move</div><div class="fd">Watchdog + Exact Tag</div></div>
+          <div class="farrow">&rarr;</div>
+          <div class="fbox"><div class="ft">Observe &amp; Wait</div><div class="fd">Active Vision &rarr; 3-View</div></div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card hl-em">
+          <h3>6 Custom FlexBE States</h3>
+          <ul>
+            <li><code>DetectRobotSideState</code> — reads front ArUco IDs (`[0,1]` vs `[2,3]`) with micro-nudge fallback.</li>
+            <li><code>ComputeRobotMoveState</code> &amp; <code>ExecuteChessMoveState</code> — Stockfish query + multi-step pick-place execution with exact <code>OK from&rarr;to</code> tag verification (prevents skipping Step 2 of captures!).</li>
+            <li><code>DrivePresetState</code>, <code>ObserveAndFuseState</code> &amp; <code>WaitHumanMoveState</code> — full Active-Vision &amp; 3-view escalation.</li>
+          </ul>
+        </div>
+        <div class="card hl-am">
+          <h3>Fault Tolerance &amp; Operator Visibility</h3>
+          <ul>
+            <li><strong>Activity-Based Watchdog:</strong> Resets on every live <code>/progress</code> message so long multi-step captures never false-timeout under low Gazebo RTF!</li>
+            <li><strong>Per-State Auto-Retries:</strong> Every state retries transient RPC, MoveIt, or base hiccups cleanly without aborting the match.</li>
+            <li><strong>Structured Logging:</strong> Clear <code>[pkg/node]</code> messages streamed straight into the FlexBE App dashboard.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 12: LIVE RVIZ VISUALIZATION -->
+  <section class="slide">
+    <div class="hdr">
+      <span class="tag">Visualization &amp; Diagnostics &bull; RViz Dashboard</span>
+      <span class="slide-num">12 / 15</span>
+    </div>
+    <h2>Live RViz Dashboard &amp; <span class="em">16/16 Automated Verification</span></h2>
+    <div class="body">
+      <div class="grid2-wide">
+        <div>
+          <img class="fig" src="../videos/rviz_simulation.png" alt="Live RViz Simulation Dashboard" style="max-height:430px;" />
+          <div class="caption">Live RViz (<code>Fixed Frame: map</code>): 2 cm Room Map, LiDAR <code>/scan</code> wall lock, 3D Board, ArUco Debug &amp; 8&times;8 Grid Debug</div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="card hl-em">
+            <h3>What RViz Visualizes Live</h3>
+            <ul>
+              <li><strong>Room Map (<code>/map</code>):</strong> Dynamic 2 cm <code>OccupancyGrid</code> regenerated directly from config (4&times;4 m walls, table &amp; human).</li>
+              <li><strong>3D Chess Scene (<code>/chess_rviz/scene_markers</code>):</strong> 64 squares, right graveyard, Cyan <code>[0,1]</code> &amp; Magenta <code>[2,3]</code> ArUco pads, and 10 preset arrows.</li>
+              <li><strong>MoveIt Planned Path:</strong> Real-time ghost-arm trajectory preview.</li>
+              <li><strong>Camera Debug Panels:</strong> <code>ArUco Debug</code> (6-DOF axes + side) &amp; <code>8&times;8 Grid Debug</code> (Green/Yellow/Red confidence).</li>
+            </ul>
+          </div>
+          <div class="card hl-cyan">
+            <h3>Verified Quality</h3>
+            <ul>
+              <li><code>16/16 pytest</code> unit tests + side-by-side <code>*_non_optimized.py</code> performance baselines!</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 13: LINKS & RECORDED SIMULATION VIDEOS -->
+  <section class="slide">
+    <div class="hdr">
+      <span class="tag">Repository, Documentation &amp; Recorded Demos</span>
+      <span class="slide-num">13 / 15</span>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+      <h2 style="margin-bottom:0;">Project Links &amp; <span class="em">Gazebo Demo Videos</span></h2>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a class="btn" style="padding:7px 14px; font-size:12.5px;" href="https://github.com/Eugeo101/limo-robot-play-chess-ROS1" target="_blank">GitHub Repo</a>
+        <a class="btn sec" style="padding:7px 14px; font-size:12.5px;" href="https://github.com/Eugeo101/limo-robot-play-chess-ROS1#readme" target="_blank">README.md (Specs)</a>
+        <a class="btn sec" style="padding:7px 14px; font-size:12.5px;" href="https://github.com/Eugeo101/limo-robot-play-chess-ROS1/blob/main/setup_real_hw.md" target="_blank">setup_real_hw.md</a>
+        <a class="btn sec" style="padding:7px 14px; font-size:12.5px;" href="https://github.com/Eugeo101/limo-robot-play-chess-ROS1/tree/main/videos" target="_blank">GitHub Videos Index</a>
+      </div>
+    </div>
+    <p style="font-size:13.5px; color:var(--muted); margin-bottom:10px;">Click any scenario below to play directly from <code>videos/</code> (or open manually / via GitHub Releases):</p>
+    <div class="body" style="justify-content:flex-start;">
+      <div class="vid-grid">
+        <div class="vcard" onclick="playVid('../videos/1_RH_normal_move.mp4','01. Robot &amp; Human Normal Exchange')">
+          <div class="vnum">VIDEO 01</div><div class="vtitle">Normal Robot + Human Move</div><div class="vfile">1_RH_normal_move.mp4</div>
+        </div>
+        <div class="vcard" onclick="playVid('../videos/2_R_diagonal_2steps_graveyard.mp4','02. Robot 2-Step Capture to Graveyard')">
+          <div class="vnum">VIDEO 02</div><div class="vtitle">Robot 2-Step Capture &rarr; Graveyard</div><div class="vfile">2_R_diagonal_2steps_graveyard.mp4</div>
+        </div>
+        <div class="vcard" onclick="playVid('../videos/3_H_2step_graveyard.mp4','03. Human Captures Robot Piece')">
+          <div class="vnum">VIDEO 03</div><div class="vtitle">Human Captures Robot Piece</div><div class="vfile">3_H_2step_graveyard.mp4</div>
+        </div>
+        <div class="vcard" onclick="playVid('../videos/4_R_castling.mp4','04. Robot Castling (O-O)')">
+          <div class="vnum">VIDEO 04</div><div class="vtitle">Robot Castling (O-O)</div><div class="vfile">4_R_castling.mp4</div>
+        </div>
+        <div class="vcard" onclick="playVid('../videos/5_H_castling.mp4','05. Human Castling (e8g8)')">
+          <div class="vnum">VIDEO 05</div><div class="vtitle">Human Castling (e8g8)</div><div class="vfile">5_H_castling.mp4</div>
+        </div>
+        <div class="vcard" onclick="playVid('../videos/6_R_promotion.mp4','06. Robot Pawn Promotion (e7e8q)')">
+          <div class="vnum">VIDEO 06</div><div class="vtitle">Robot Pawn Promotion</div><div class="vfile">6_R_promotion.mp4</div>
+        </div>
+        <div class="vcard" onclick="playVid('../videos/7_H_promotion.mp4','07. Human Promotion + h1->g2 Reply')">
+          <div class="vnum">VIDEO 07</div><div class="vtitle">Human Promotion + <code>h1&rarr;g2</code></div><div class="vfile">7_H_promotion.mp4</div>
+        </div>
+        <div class="vcard" onclick="playVid('../videos/8_R_win.mp4','08. Robot Checkmate Victory (1-0)')">
+          <div class="vnum">VIDEO 08</div><div class="vtitle">Robot Checkmate Win (1-0)</div><div class="vfile">8_R_win.mp4</div>
+        </div>
+        <div class="vcard" onclick="playVid('../videos/9_H_win.mp4','09. Human Checkmate Victory (0-1)')">
+          <div class="vnum">VIDEO 09</div><div class="vtitle">Human Checkmate Win (0-1)</div><div class="vfile">9_H_win.mp4</div>
+        </div>
+        <div class="vcard" onclick="playVid('../videos/10_R_diagonal_2steps_graveyard.mp4','10. Extended Multi-View &amp; Capture Demo')">
+          <div class="vnum">VIDEO 10</div><div class="vtitle">Multi-View Occlusion &amp; Capture</div><div class="vfile">10_R_diagonal_2steps_graveyard.mp4</div>
+        </div>
+        <div class="vcard" onclick="playVid('../videos/still_playing.mp4','11. Continuous Autonomous Match Loop')">
+          <div class="vnum">VIDEO 11</div><div class="vtitle">Continuous Autonomous Loop</div><div class="vfile">still_playing.mp4</div>
+        </div>
+        <div class="vcard" style="border-color:rgba(52,211,153,0.5);" onclick="window.open('https://github.com/Eugeo101/limo-robot-play-chess-ROS1/releases','_blank')">
+          <div class="vnum" style="color:var(--emerald);">GITHUB RELEASES</div><div class="vtitle">Optional Cloud Video Hosting</div><div class="vfile" style="color:var(--emerald);">/releases (up to 2 GB/video)</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 14: FUTURE WORK — REAL-WORLD HARDWARE TESTING -->
+  <section class="slide">
+    <div class="hdr">
+      <span class="tag">Future Work &bull; Physical Robot Deployment &amp; Validation</span>
+      <span class="slide-num">14 / 15</span>
+    </div>
+    <h2>Future Work: <span class="am">Real-World Testing on Physical Robot</span></h2>
+    <p class="subtitle" style="margin-bottom:10px;">Our dedicated <code>*_real_hw</code> software stack is already implemented and compiled — next milestone is physical lab deployment on the real AgileX LIMO Pro + myCobot 280:</p>
+    <div class="body">
+      <div class="grid2">
+        <div class="card hl-am">
+          <h3>Real-Hardware Layer Already Built (<code>*_real_hw</code>)</h3>
+          <ul>
+            <li><strong><code>mycobot_driver_real_hw.py</code>:</strong> Real <code>pymycobot</code> action server mapping URDF <code>gripper_controller</code> + 5 mimic + 4 wheel joints, <code>/dev/ttyACM0</code>, <code>dry_run:=true</code> mode &amp; <code>/mycobot/release_servos</code> E-stop.</li>
+            <li><strong><code>board_classifier_real_hw.py</code>:</strong> Stereo baseline <code>T_rgb_depth</code> TF alignment &amp; real DaBai <code>16UC1</code> mm depth.</li>
+            <li><strong><code>base_driver_real_hw.py</code>:</strong> Works in any real room via ArUco <code>observe_front</code> drift re-anchoring (or AMCL) + LiDAR <code>&lt; 0.22 m</code> obstacle pause.</li>
+            <li><strong><code>chess_engine_node_real_hw.py</code>:</strong> Built-in <strong>Real Human-Hand Guard</strong> + 2.0 s settle check.</li>
+          </ul>
+        </div>
+        <div class="card hl-cyan">
+          <h3>Planned On-Site Lab Testing Steps</h3>
+          <ul>
+            <li>Print <code>44 mm</code> matte <code>DICT_4X4_50</code> ArUco markers &amp; run <code>calibrate_board_real_hw.py</code> on the physical table.</li>
+            <li>Tune physical pad height (<code>z_grasp_trim</code> in &plusmn;2 mm steps), silicone pad grip force, and room-lighting <code>white_black_v_thresh</code>.</li>
+            <li>Benchmark real-world pick-and-place repeatability, full-game duration, and optional AMCL SLAM room mapping.</li>
+            <li>Full deployment guide documented in <code>setup_real_hw.md</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 15: THANK YOU & Q&A -->
+  <section class="slide">
+    <div class="hdr">
+      <span class="tag">Closing &bull; Questions &amp; Discussion</span>
+      <span class="slide-num">15 / 15</span>
+    </div>
+    <div class="body" style="justify-content:center; align-items:center; text-align:center; gap:24px;">
+      <div>
+        <span class="pill em">100% Stock Hardware</span>
+        <span class="pill">80 / 80 Reachable</span>
+        <span class="pill am">White &amp; Black Auto-Detected</span>
+        <span class="pill mg">16 / 16 Unit Tests Passing</span>
+      </div>
+      <h1 style="font-size:60px;">Thank You!</h1>
+      <p class="subtitle" style="max-width:760px;">
+        Questions &amp; Live Discussion<br/>
+        All source code, 10 chronological Git checkpoints, unit tests, real-robot deployment manual,
+        and simulation documentation are publicly available on GitHub.
+      </p>
+      <div style="display:flex; gap:14px; flex-wrap:wrap; justify-content:center; margin-top:8px;">
+        <a class="btn" href="https://github.com/Eugeo101/limo-robot-play-chess-ROS1" target="_blank">github.com/Eugeo101/limo-robot-play-chess-ROS1 &rarr;</a>
+        <a class="btn sec" href="https://github.com/Eugeo101/limo-robot-play-chess-ROS1#readme" target="_blank">Full README &amp; Specs</a>
+        <a class="btn sec" href="https://github.com/Eugeo101/limo-robot-play-chess-ROS1/blob/main/setup_real_hw.md" target="_blank">Real-HW Guide</a>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- Video Lightbox Modal -->
+<div class="modal" id="vidModal" onclick="if(event.target===this) closeVid()">
+  <div class="modal-bar">
+    <strong id="vidTitle" style="font-size:18px; color:var(--cyan);"></strong>
+    <button class="modal-close" onclick="closeVid()">Close [ESC]</button>
+  </div>
+  <video id="vidPlayer" controls autoplay></video>
+</div>
+
+<div class="progress" id="progress"></div>
+<div class="nav">
+  <div class="hint">Keys: <code>&larr;</code> <code>&rarr;</code> / <code>Space</code> &bull; Press <code>F11</code> for Full-Screen &bull; <code>Ctrl+P</code> to Save as PDF</div>
+  <div class="nav-btns">
+    <button onclick="go(0)">Home</button>
+    <button onclick="step(-1)">&larr; Prev</button>
+    <button id="counter" style="min-width:74px; cursor:default;">1 / 15</button>
+    <button onclick="step(1)">Next &rarr;</button>
+  </div>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let idx = 0;
+  function go(n) {
+    idx = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+    document.getElementById('counter').textContent = (idx + 1) + ' / ' + slides.length;
+    document.getElementById('progress').style.width = ((idx + 1) / slides.length * 100) + '%';
+  }
+  function step(d) { go(idx + d); }
+  function playVid(src, title) {
+    document.getElementById('vidTitle').textContent = title;
+    const p = document.getElementById('vidPlayer');
+    p.src = src;
+    document.getElementById('vidModal').classList.add('open');
+  }
+  function closeVid() {
+    const p = document.getElementById('vidPlayer');
+    p.pause(); p.src = '';
+    document.getElementById('vidModal').classList.remove('open');
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeVid(); return; }
+    if (document.getElementById('vidModal').classList.contains('open')) return;
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); step(1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); step(-1); }
+    else if (e.key === 'Home') go(0);
+    else if (e.key === 'End') go(slides.length - 1);
+  });
+  go(0);
+</script>
+</body>
+</html>
