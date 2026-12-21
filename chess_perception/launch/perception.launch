@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Step 4: ArUco markers -> solvePnP -> TF chessboard_detected + /chess_perception/board_pose -->
+  <include file="$(find chess_perception)/launch/board_localizer.launch"/>
+
+  <!-- Step 5: RGB + Depth 8x8 square classifier -> /chess_perception/occupancy & confidence -->
+  <node pkg="chess_perception" type="board_classifier.py" name="board_classifier" output="screen">
+    <param name="board_frame" value="chessboard_detected"/>
+    <param name="piece_sample_z" value="0.018"/>
+    <param name="rate_hz" value="2.0"/>
+  </node>
+</launch>
