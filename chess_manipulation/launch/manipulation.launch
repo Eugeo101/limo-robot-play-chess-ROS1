@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Step 6: 2D /odom + /limo/imu base preset server (FlexBE-ready Trigger services) -->
+  <node pkg="chess_manipulation" type="base_driver.py" name="base_driver"
+        args="--server" output="screen"/>
+
+  <!-- Step 6: Full-board 64/64 + 16/16 MoveIt Cartesian pick-and-place server -->
+  <node pkg="chess_manipulation" type="pick_place_node.py" name="pick_place_node"
+        args="--server" output="screen">
+    <env name="ROSCONSOLE_CONFIG_FILE"
+         value="$(find limo_mycobot_moveit_config)/config/rosconsole.config"/>
+  </node>
+</launch>
