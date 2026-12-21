@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<launch>
+  <arg name="engine_time" default="0.5"/>
+  <arg name="use_sim_occ" default="false"/>
+  <arg name="robot_color" default="auto"/>
+
+  <!-- Step 7: Chess state tracker (auto-detects WHITE/BLACK from front ArUco markers) + Stockfish UCI -->
+  <node pkg="chess_engine" type="chess_engine_node.py" name="chess_engine_node" output="screen">
+    <param name="robot_color" value="$(arg robot_color)"/>
+    <param name="engine_time" value="$(arg engine_time)"/>
+    <param name="use_sim_occ" value="$(arg use_sim_occ)"/>
+  </node>
+</launch>

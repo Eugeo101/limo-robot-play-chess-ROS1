@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Steps 4 & 5: ArUco solvePnP board localizer + 3D RGB-D 8x8 classifier & multi-view fusion -->
+  <include file="$(find chess_perception)/launch/perception.launch"/>
+
+  <!-- Step 6: /odom + /limo/imu base preset server + MoveIt 64/64 Cartesian pick-and-place server -->
+  <include file="$(find chess_manipulation)/launch/manipulation.launch"/>
+
+  <!-- Step 7: Stockfish UCI engine + python-chess state tracker (Robot = WHITE, Human = BLACK) -->
+  <include file="$(find chess_engine)/launch/engine.launch"/>
+</launch>
