@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>chess_gazebo</name>
+  <version>1.0.0</version>
+  <description>Raised chessboard stand, 32 pieces with virtual grasp, and robot simulation.</description>
+  <maintainer email="ahmedayman58134@gmail.com">Ahmed Ayman</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+  <exec_depend>rospy</exec_depend>
+  <exec_depend>gazebo_ros</exec_depend>
+  <exec_depend>gazebo_plugins</exec_depend>
+  <exec_depend>gazebo_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>rviz</exec_depend>
+  <exec_depend>robot_description</exec_depend>
+  <exec_depend>robot_gripper_controller</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>python3-pip</exec_depend>
+  <!-- Install the Python distribution with: python3 -m pip install python-chess -->
+  <test_depend>python3-pytest</test_depend>
+</package>

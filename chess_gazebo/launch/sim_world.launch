@@ -1,0 +1,67 @@
+<?xml version="1.0"?>
+<!--
+  Simulation world: floor board + 32 pieces and the LIMO + myCobot 280
+  with its ros_control controllers (control layer).
+
+    roslaunch chess_gazebo sim_world.launch [gui:=false]
+
+  Interfaces for the other components:
+    /arm_controller/follow_joint_trajectory      6 arm joints
+    /gripper_controller/follow_joint_trajectory  MyCobot parallel-gripper master joint
+    /joint_states, TF (robot_state_publisher)
+    /camera/color/image_raw, /camera/color/camera_info
+    /camera/depth/image_raw, /camera/depth/points, /scan, /limo/imu
+    /chess_sim/gripper/attach, /chess_sim/gripper/release   virtual grasp
+    /chess_sim/occupancy                                   ground-truth board
+-->
+<launch>
+  <arg name="gui" default="true"/>
+  <arg name="rviz" default="false"/>
+  <arg name="verbose" default="true"/>
+  <arg name="config" default="$(find chess_gazebo)/config/board_sim.yaml"/>
+  <arg name="world" default="$(find chess_gazebo)/worlds/chess_board.world"/>
+  <arg name="tcp_offset" default="0.095"/>
+
+  <rosparam command="load"
+            file="$(find robot_gripper_controller)/config/gazebo_pid.yaml"
+            ns="/gazebo_ros_control/pid_gains"/>
+
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name" value="$(arg world)"/>
+    <arg name="gui" value="$(arg gui)"/>
+    <arg name="verbose" value="$(arg verbose)"/>
+    <arg name="paused" value="false"/>
+    <arg name="use_sim_time" value="true"/>
+  </include>
+
+  <param name="robot_description"
+         command="$(find xacro)/xacro '$(find robot_description)/urdf/limo_mycobot_camera.xacro' robot_namespace:=/"/>
+
+  <!-- Stage 2 (+5s): spawn robot only after gzserver + gzclient finish loading world & OGRE/D3D12 -->
+  <node pkg="gazebo_ros" type="spawn_model" name="spawn_robot" output="screen"
+        launch-prefix="bash -c 'sleep 5; $0 $@'"
+        args="-urdf -param robot_description -model limo -x 0 -y 0 -z 0.001"/>
+
+  <!-- Stage 3 (+9s): load ros_control arm & parallel-gripper controllers after robot plugins init -->
+  <include file="$(find robot_gripper_controller)/launch/sim_controllers.launch"/>
+
+  <node pkg="robot_state_publisher" type="robot_state_publisher" name="robot_state_publisher">
+    <param name="publish_frequency" value="50.0"/>
+  </node>
+
+  <node if="$(arg rviz)" pkg="rviz" type="rviz" name="rviz"
+        args="-d $(find robot_description)/rviz/limo_chess.rviz" output="screen"/>
+
+  <!-- Live 2D room+table /map (OccupancyGrid), static map->odom TF & 3D chess scene markers for RViz -->
+  <node pkg="chess_gazebo" type="chess_map_publisher.py" name="chess_map_publisher" output="screen">
+    <rosparam command="load" file="$(arg config)"/>
+  </node>
+
+  <!-- Stage 4 (+11s & gated on /joint_states + first camera frame): spawn 32 pieces cleanly -->
+  <node pkg="chess_gazebo" type="sim_piece_manager.py" name="chess_sim" output="screen"
+        launch-prefix="bash -c 'sleep 11; $0 $@'">
+    <rosparam command="load" file="$(arg config)"/>
+    <param name="robot_model" value="limo"/>
+    <param name="tcp_offset" value="$(arg tcp_offset)"/>
+  </node>
+</launch>
