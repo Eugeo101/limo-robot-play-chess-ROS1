@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<!-- Step 4: ArUco Board Localization (OpenCV solvePnP + TF) -->
+<launch>
+  <node pkg="chess_perception" type="board_localizer.py" name="board_localizer" output="screen">
+    <rosparam command="load" file="$(find chess_perception)/config/aruco_board.yaml"/>
+  </node>
+</launch>

@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>chess_perception</name>
+  <version>0.1.0</version>
+  <description>Step 4-5: ArUco board localization (OpenCV solvePnP + TF) and board perception.</description>
+  <maintainer email="ahmedayman58134@gmail.com">Ahmed Ayman</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+  <exec_depend>rospy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>cv_bridge</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>chess_gazebo</exec_depend>
+</package>
