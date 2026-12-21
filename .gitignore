@@ -1,0 +1,35 @@
+# Build artefacts
+build/
+devel/
+install/
+logs/
+.catkin_tools/
+/CMakeLists.txt
+
+# Local git backups & nested upstream repos (cloned separately per README.md)
+.git_2/
+**/.git_backup/
+flexbe_app/
+flexbe_behavior_engine/
+limo_ros/
+
+# Large recorded simulation videos (> 100 MB GitHub limit; indexed in videos/README.md)
+videos/*.mp4
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Course hand-out (kept locally, not versioned)
+*.pdf

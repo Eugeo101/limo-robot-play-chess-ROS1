@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<!-- ros_control controllers of the simulated arm (loaded by gazebo_ros_control). -->
+<launch>
+  <rosparam command="load" file="$(find robot_gripper_controller)/config/controllers.yaml"/>
+  <node pkg="controller_manager" type="spawner" name="controller_spawner" output="screen"
+        launch-prefix="bash -c 'sleep 9; $0 $@'"
+        args="--timeout 60 joint_state_controller arm_controller gripper_controller gripper_mimic_controller"/>
+</launch>

@@ -1,0 +1,13 @@
+joint2_to_joint1: {p: 20.0, i: 0.5, d: 0.2, i_clamp: 0.5}
+joint3_to_joint2: {p: 40.0, i: 2.0, d: 0.3, i_clamp: 1.0}
+joint4_to_joint3: {p: 25.0, i: 2.0, d: 0.15, i_clamp: 0.5}
+joint5_to_joint4: {p: 12.0, i: 1.0, d: 0.05, i_clamp: 0.3}
+joint6_to_joint5: {p: 5.0, i: 0.2, d: 0.015, i_clamp: 0.2}
+joint6output_to_joint6: {p: 2.0, i: 0.0, d: 0.005, i_clamp: 0.1}
+# Critically damped for 15 g / 1e-5 kg*m^2 gripper links (zeta ~ 1.2 -> zero jitter!)
+gripper_controller: {p: 0.15, i: 0.0, d: 0.003, i_clamp: 0.02}
+gripper_base_to_gripper_left2: {p: 0.15, i: 0.0, d: 0.003, i_clamp: 0.02}
+gripper_left3_to_gripper_left1: {p: 0.15, i: 0.0, d: 0.003, i_clamp: 0.02}
+gripper_base_to_gripper_right3: {p: 0.15, i: 0.0, d: 0.003, i_clamp: 0.02}
+gripper_base_to_gripper_right2: {p: 0.15, i: 0.0, d: 0.003, i_clamp: 0.02}
+gripper_right3_to_gripper_right1: {p: 0.15, i: 0.0, d: 0.003, i_clamp: 0.02}

@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.8"
+      - name: Install Python dependencies
+        run: pip install python-chess numpy pyyaml pytest
+      - name: Simulation world unit tests
+        run: cd chess_gazebo && PYTHONPATH=src pytest -q test
+
+  ros-simulation:
+    runs-on: ubuntu-22.04
+    container: osrf/ros:noetic-desktop-full
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src/chessbot
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y git python3-pip xvfb liburdfdom-tools
+          git clone --depth 1 https://github.com/agilexrobotics/limo_ros.git /tmp/limo_ros
+          cp -r /tmp/limo_ros/limo_description src/
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/agilexrobotics/limo_cobot_sim.git /tmp/limo_cobot_sim
+          git -C /tmp/limo_cobot_sim sparse-checkout set limo_mycobot/mycobot_description
+          cp -r /tmp/limo_cobot_sim/limo_mycobot/mycobot_description src/
+          rosdep update --rosdistro noetic
+          rosdep install --from-paths src --ignore-src -y -r --rosdistro noetic
+          python3 -m pip install python-chess
+      - name: Build
+        run: |
+          source /opt/ros/noetic/setup.bash
+          catkin_make
+      - name: Check robot model and launch files
+        run: |
+          source devel/setup.bash
+          xacro $(rospack find robot_description)/urdf/limo_mycobot_camera.xacro > /tmp/robot.urdf
+          check_urdf /tmp/robot.urdf
+          python3 -c "import xml.etree.ElementTree as ET; r=ET.parse('/tmp/robot.urdf').getroot(); missing=[j.attrib['name'] for j in r.findall('joint') if j.attrib.get('type') != 'fixed' and r.find(\"link[@name='%s']/inertial\" % j.find('child').attrib['link']) is None]; assert not missing, 'missing movable-link inertials: ' + ', '.join(missing)"
+          rosrun roslaunch roslaunch-check $(rospack find chess_gazebo)/launch/sim_world.launch
+      - name: Simulation world and control layer
+        run: |
+          source devel/setup.bash
+          Xvfb :99 -screen 0 1280x1024x24 &
+          export DISPLAY=:99
+          export PYTHONUNBUFFERED=1
+          roslaunch chess_gazebo sim_world.launch gui:=false > sim.log 2>&1 &
+          until rostopic list > /dev/null 2>&1; do sleep 1; done
+          timeout 900 rosrun robot_gripper_controller controller_check.py
+      - name: Simulation log
+        if: always()
+        run: tail -n 200 sim.log || true

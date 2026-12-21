@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!--
+  Prototype myCobot 280 real-arm launch. Not hardware-ready: its current
+  gripper driver interface does not match the selected MyCobot parallel-gripper model.
+
+    roslaunch robot_gripper_controller real_arm.launch [port:=/dev/ttyTHS1]
+
+  Needs:  pip3 install pymycobot
+-->
+<launch>
+  <arg name="port" default="/dev/ttyTHS1"/>
+  <arg name="baud" default="1000000"/>
+  <arg name="tcp_offset" default="0.06"/>
+
+  <param name="robot_description"
+         command="$(find xacro)/xacro '$(find robot_description)/urdf/limo_mycobot_camera.xacro' robot_namespace:=/"/>
+  <node pkg="robot_state_publisher" type="robot_state_publisher" name="robot_state_publisher"/>
+
+  <node pkg="robot_gripper_controller" type="mycobot_driver.py" name="mycobot_driver" output="screen">
+    <param name="port" value="$(arg port)"/>
+    <param name="baud" value="$(arg baud)"/>
+  </node>
+</launch>

@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>robot_description</name>
+  <version>1.0.0</version>
+  <description>LIMO Pro base with T-mini Pro LiDAR, DaBai RGB-D camera, and myCobot parallel gripper.</description>
+  <maintainer email="ahmedayman58134@gmail.com">Ahmed Ayman</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>limo_description</exec_depend>
+  <exec_depend>mycobot_description</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>gazebo_plugins</exec_depend>
+  <exec_depend>gazebo_ros_control</exec_depend>
+</package>

@@ -1,0 +1,314 @@
+<?xml version="1.0"?>
+<robot name="limo_mycobot_camera" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="robot_namespace" default="/"/>
+  <xacro:include filename="$(find limo_description)/urdf/limo_xacro.xacro"/>
+  <xacro:include filename="$(find limo_description)/urdf/limo_gazebo.gazebo"/>
+  <xacro:include filename="$(find mycobot_description)/urdf/mycobot/mycobot_with_gripper_parallel.urdf"/>
+
+  <xacro:property name="M_PI" value="3.141592653589793"/>
+  <xacro:property name="base_x_size" value="0.13"/>
+  <xacro:property name="base_y_size" value="0.12"/>
+  <xacro:property name="base_z_size" value="0.1"/>
+  <xacro:property name="wheelbase" value="0.2"/>
+  <xacro:property name="track" value="0.13"/>
+  <xacro:property name="wheel_vertical_offset" value="-0.10"/>
+  <xacro:property name="base_mass" value="4.8"/>
+  <xacro:property name="wheel_length" value="0.045"/>
+  <xacro:property name="wheel_radius" value="0.045"/>
+
+  <link name="base_footprint"/>
+  <joint name="base_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0.15" rpy="0 0 0"/>
+  </joint>
+
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 -0.15" rpy="0 0 1.57"/>
+      <geometry>
+        <mesh filename="package://limo_description/meshes/limo_base.dae"/>
+      </geometry>
+    </visual>
+    <!-- Lower chassis collision trimmed cleanly to real aluminum deck height (z_world in [0.105, 0.145])
+         and stops at x=+0.060 so stock front-bay LiDAR at x=+0.103 is 100% unobstructed -->
+    <collision>
+      <origin xyz="-0.035 0 -0.025" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.19 0.13 0.04"/>
+      </geometry>
+    </collision>
+    <!-- Upper front nose lip above LiDAR bay (z in [0.00, +0.03], well above laser z=-0.034) -->
+    <collision>
+      <origin xyz="0.095 0 0.015" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.07 0.12 0.03"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="-0.11 0 0.055" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.06 0.15 0.07"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="inertial_link">
+    <inertial>
+      <mass value="${base_mass}"/>
+      <inertia ixx="0.24" ixy="0" ixz="0" iyy="0.96" iyz="0" izz="0.96"/>
+    </inertial>
+  </link>
+  <joint name="inertial_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="inertial_link"/>
+  </joint>
+
+  <xacro:limo_wheel parent_prefix="base_link" wheel_prefix="front_left" reflect="1">
+    <origin xyz="${wheelbase/2} ${track/2} ${wheel_vertical_offset}" rpy="0 0 0"/>
+  </xacro:limo_wheel>
+  <xacro:limo_wheel parent_prefix="base_link" wheel_prefix="front_right" reflect="-1">
+    <origin xyz="${wheelbase/2} ${-track/2} ${wheel_vertical_offset}" rpy="${M_PI} 0 0"/>
+  </xacro:limo_wheel>
+  <xacro:limo_wheel parent_prefix="base_link" wheel_prefix="rear_left" reflect="1">
+    <origin xyz="${-wheelbase/2} ${track/2} ${wheel_vertical_offset}" rpy="0 0 0"/>
+  </xacro:limo_wheel>
+  <xacro:limo_wheel parent_prefix="base_link" wheel_prefix="rear_right" reflect="-1">
+    <origin xyz="${-wheelbase/2} ${-track/2} ${wheel_vertical_offset}" rpy="${M_PI} 0 0"/>
+  </xacro:limo_wheel>
+
+  <link name="laser_link">
+    <inertial>
+      <mass value="0.1"/>
+      <inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/>
+    </inertial>
+    <visual>
+      <geometry><cylinder radius="0.02" length="0.01"/></geometry>
+      <material name="lidar_dark"><color rgba="0.1 0.1 0.15 1"/></material>
+    </visual>
+    <collision>
+      <geometry><cylinder radius="0.032" length="0.016"/></geometry>
+    </collision>
+  </link>
+  <joint name="laser_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="laser_link"/>
+    <origin xyz="0.103 0 -0.034" rpy="0 0 0"/>
+  </joint>
+
+  <link name="camera_link">
+    <inertial>
+      <mass value="0.1"/>
+      <inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/>
+    </inertial>
+    <visual>
+      <geometry><box size="0.0174 0.0596 0.0111"/></geometry>
+      <material name="dabai_dark"><color rgba="0.12 0.12 0.14 1"/></material>
+    </visual>
+    <collision>
+      <geometry><box size="0.0174 0.0596 0.0111"/></geometry>
+    </collision>
+  </link>
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <origin xyz="0.084 0 0.03" rpy="0 0 0"/>
+  </joint>
+  <link name="camera_color_optical_frame"/>
+  <joint name="camera_color_optical_joint" type="fixed">
+    <parent link="camera_link"/>
+    <child link="camera_color_optical_frame"/>
+    <origin xyz="0 0 0" rpy="${-M_PI/2} 0 ${-M_PI/2}"/>
+  </joint>
+  <link name="camera_depth_optical_frame"/>
+  <joint name="camera_depth_optical_joint" type="fixed">
+    <parent link="camera_link"/>
+    <child link="camera_depth_optical_frame"/>
+    <origin xyz="0 0 0" rpy="${-M_PI/2} 0 ${-M_PI/2}"/>
+  </joint>
+
+  <link name="imu_link">
+    <inertial>
+      <mass value="0.01"/>
+      <inertia ixx="1e-7" ixy="0" ixz="0" iyy="1e-7" iyz="0" izz="1e-7"/>
+    </inertial>
+  </link>
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <origin xyz="0 0 -0.1" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Seated 0.0 mm flush on LIMO Pro aluminum deck (z_world = 0.1455 m, 5 mm behind black antennas) -->
+  <joint name="mycobot_mount_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="joint1"/>
+    <origin xyz="-0.030 0 -0.0045" rpy="0 0 0"/>
+  </joint>
+
+  <link name="tcp_link"/>
+  <joint name="tcp_joint" type="fixed">
+    <parent link="joint6_flange"/>
+    <child link="tcp_link"/>
+    <origin xyz="0 0 0.095" rpy="0 0 0"/>
+  </joint>
+
+  <xacro:macro name="arm_transmission" params="joint_name">
+    <transmission name="${joint_name}_trans" type="SimpleTransmission">
+      <type>transmission_interface/SimpleTransmission</type>
+      <joint name="${joint_name}">
+        <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
+      </joint>
+      <actuator name="${joint_name}_motor">
+        <hardwareInterface>hardware_interface/PositionJointInterface</hardwareInterface>
+        <mechanicalReduction>1</mechanicalReduction>
+      </actuator>
+    </transmission>
+  </xacro:macro>
+  <xacro:arm_transmission joint_name="joint2_to_joint1"/>
+  <xacro:arm_transmission joint_name="joint3_to_joint2"/>
+  <xacro:arm_transmission joint_name="joint4_to_joint3"/>
+  <xacro:arm_transmission joint_name="joint5_to_joint4"/>
+  <xacro:arm_transmission joint_name="joint6_to_joint5"/>
+  <xacro:arm_transmission joint_name="joint6output_to_joint6"/>
+  <xacro:arm_transmission joint_name="gripper_controller"/>
+  <!-- Actuate all 5 parallel-gripper mimic joints in Gazebo so both fingers stay rigid, vertical & symmetric -->
+  <xacro:arm_transmission joint_name="gripper_base_to_gripper_left2"/>
+  <xacro:arm_transmission joint_name="gripper_left3_to_gripper_left1"/>
+  <xacro:arm_transmission joint_name="gripper_base_to_gripper_right3"/>
+  <xacro:arm_transmission joint_name="gripper_base_to_gripper_right2"/>
+  <xacro:arm_transmission joint_name="gripper_right3_to_gripper_right1"/>
+
+  <!-- Isotropic rubber wheel friction (NO fdir1 so rpy=1.57 wheel cylinders never swap mu1/mu2!):
+       mu1=mu2=0.8 gives crisp forward traction AND smooth skid-steer rotation; kp=1e6 kd=100 prevents hopping -->
+  <gazebo reference="front_left_wheel_link">
+    <mu1>0.8</mu1><mu2>0.8</mu2><kp>1000000.0</kp><kd>100.0</kd>
+    <minDepth>0.001</minDepth><maxContacts value="4"/>
+  </gazebo>
+  <gazebo reference="front_right_wheel_link">
+    <mu1>0.8</mu1><mu2>0.8</mu2><kp>1000000.0</kp><kd>100.0</kd>
+    <minDepth>0.001</minDepth><maxContacts value="4"/>
+  </gazebo>
+  <gazebo reference="rear_left_wheel_link">
+    <mu1>0.8</mu1><mu2>0.8</mu2><kp>1000000.0</kp><kd>100.0</kd>
+    <minDepth>0.001</minDepth><maxContacts value="4"/>
+  </gazebo>
+  <gazebo reference="rear_right_wheel_link">
+    <mu1>0.8</mu1><mu2>0.8</mu2><kp>1000000.0</kp><kd>100.0</kd>
+    <minDepth>0.001</minDepth><maxContacts value="4"/>
+  </gazebo>
+
+  <gazebo reference="laser_link">
+    <sensor name="tmini_pro_lidar" type="ray">
+      <always_on>true</always_on>
+      <update_rate>6</update_rate>
+      <visualize>false</visualize>
+      <ray>
+        <scan>
+          <horizontal>
+            <samples>667</samples><resolution>1</resolution>
+            <!-- Stock LIMO front-bay unobstructed FOV (+-120 deg) with min range > 0.032 m sensor radius -->
+            <min_angle>-2.094395</min_angle><max_angle>2.094395</max_angle>
+          </horizontal>
+        </scan>
+        <range>
+          <min>0.06</min><max>12.0</max><resolution>0.01</resolution>
+        </range>
+        <noise><type>gaussian</type><mean>0</mean><stddev>0.01</stddev></noise>
+      </ray>
+      <plugin name="tmini_pro_ros_laser" filename="libgazebo_ros_laser.so">
+        <topicName>/scan</topicName>
+        <frameName>laser_link</frameName>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  <gazebo reference="camera_link">
+    <sensor name="dabai_rgb_camera" type="camera">
+      <always_on>true</always_on>
+      <!-- Balanced RTF sweet spot: 6 Hz RGB feeds 3 Hz ArUco localizer without starving Gazebo /joint_states -->
+      <update_rate>6</update_rate>
+      <camera name="dabai_rgb">
+        <horizontal_fov>1.239</horizontal_fov>
+        <image><width>640</width><height>480</height><format>R8G8B8</format></image>
+        <clip><near>0.01</near><far>3.0</far></clip>
+      </camera>
+      <plugin name="dabai_rgb_ros_camera" filename="libgazebo_ros_camera.so">
+        <cameraName>dabai_rgb</cameraName>
+        <imageTopicName>/camera/color/image_raw</imageTopicName>
+        <cameraInfoTopicName>/camera/color/camera_info</cameraInfoTopicName>
+        <frameName>camera_color_optical_frame</frameName>
+      </plugin>
+    </sensor>
+    <sensor name="dabai_depth_camera" type="depth">
+      <always_on>true</always_on>
+      <!-- Balanced RTF sweet spot: 4 Hz Depth cuts OpenNI pointcloud load in half so RTF stays high! -->
+      <update_rate>4</update_rate>
+      <camera name="dabai_depth">
+        <horizontal_fov>1.185</horizontal_fov>
+        <image><width>640</width><height>400</height><format>R8G8B8</format></image>
+        <clip><near>0.3</near><far>3.0</far></clip>
+      </camera>
+      <plugin name="dabai_depth_ros_camera" filename="libgazebo_ros_openni_kinect.so">
+        <baseline>0.04</baseline>
+        <alwaysOn>true</alwaysOn>
+        <updateRate>0</updateRate>
+        <cameraName>dabai_depth</cameraName>
+        <imageTopicName>/camera/ir/image_raw</imageTopicName>
+        <cameraInfoTopicName>/camera/ir/camera_info</cameraInfoTopicName>
+        <depthImageTopicName>/camera/depth/image_raw</depthImageTopicName>
+        <depthImageCameraInfoTopicName>/camera/depth/camera_info</depthImageCameraInfoTopicName>
+        <pointCloudTopicName>/camera/depth/points</pointCloudTopicName>
+        <frameName>camera_depth_optical_frame</frameName>
+        <pointCloudCutoff>0.3</pointCloudCutoff>
+        <pointCloudCutoffMax>3.0</pointCloudCutoffMax>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  <gazebo reference="imu_link">
+    <sensor name="limo_imu_sensor" type="imu">
+      <always_on>true</always_on>
+      <update_rate>30</update_rate>
+      <plugin name="limo_imu_ros" filename="libgazebo_ros_imu_sensor.so">
+        <topicName>/limo/imu</topicName>
+        <bodyName>imu_link</bodyName>
+        <updateRateHZ>30</updateRateHZ>
+        <gaussianNoise>0.001</gaussianNoise>
+        <xyzOffset>0 0 0</xyzOffset>
+        <rpyOffset>0 0 0</rpyOffset>
+        <frameName>imu_link</frameName>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  <gazebo>
+    <plugin name="gazebo_ros_control" filename="libgazebo_ros_control.so">
+      <robotNamespace>$(arg robot_namespace)</robotNamespace>
+    </plugin>
+    <plugin name="wheel_joint_state_publisher" filename="libgazebo_ros_joint_state_publisher.so">
+      <robotNamespace>$(arg robot_namespace)</robotNamespace>
+      <jointName>front_left_wheel, front_right_wheel, rear_left_wheel, rear_right_wheel</jointName>
+      <updateRate>25</updateRate>
+    </plugin>
+    <plugin name="four_diff_controller" filename="libgazebo_ros_skid_steer_drive.so">
+      <updateRate>30</updateRate>
+      <robotNamespace>$(arg robot_namespace)</robotNamespace>
+      <leftFrontJoint>front_left_wheel</leftFrontJoint>
+      <rightFrontJoint>front_right_wheel</rightFrontJoint>
+      <leftRearJoint>rear_left_wheel</leftRearJoint>
+      <rightRearJoint>rear_right_wheel</rightRearJoint>
+      <wheelSeparation>0.172</wheelSeparation>
+      <wheelDiameter>0.09</wheelDiameter>
+      <robotBaseFrame>base_footprint</robotBaseFrame>
+      <commandTopic>cmd_vel</commandTopic>
+      <torque>25</torque>
+      <broadcastTF>true</broadcastTF>
+      <odometryTopic>odom</odometryTopic>
+      <odometryFrame>odom</odometryFrame>
+      <covariance_x>0.0001</covariance_x>
+      <covariance_y>0.0001</covariance_y>
+      <covariance_yaw>0.01</covariance_yaw>
+    </plugin>
+  </gazebo>
+</robot>
+
