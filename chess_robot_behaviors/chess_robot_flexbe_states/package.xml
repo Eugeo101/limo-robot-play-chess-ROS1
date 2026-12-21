@@ -1,0 +1,22 @@
+<package>
+  <name>chess_robot_flexbe_states</name>
+  <version>1.0.0</version>
+  <description>
+     chess_robot_flexbe_states provides a collection of custom states.
+     Feel free to add new states.
+  </description>
+  <maintainer email="ahmedayman58134@gmail.com">Ahmed Ayman</maintainer>
+  <author email="ahmedayman58134@gmail.com">Ahmed Ayman</author>
+  <license>BSD</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+
+  <run_depend>rospy</run_depend>
+
+  <run_depend>flexbe_core</run_depend>
+
+  <export>
+    <flexbe_states />
+  </export>
+
+</package>

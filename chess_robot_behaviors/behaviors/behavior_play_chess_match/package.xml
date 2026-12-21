@@ -1,0 +1,21 @@
+<package>
+  <name>behavior_play_chess_match</name>
+  <version>1.0.0</version>
+  <description>
+     Autonomous LIMO Pro + myCobot 280 chess-playing FlexBE behavior (White vs Human Black).
+  </description>
+  <maintainer email="ahmedayman58134@gmail.com">Ahmed Ayman</maintainer>
+  <license>BSD</license>
+  <author email="ahmedayman58134@gmail.com">Ahmed Ayman</author>
+
+  <buildtool_depend>catkin</buildtool_depend>
+
+  <run_depend>rospy</run_depend>
+  <run_depend>flexbe_core</run_depend>
+  <run_depend>flexbe_states</run_depend>
+  <run_depend>chess_robot_flexbe_states</run_depend>
+
+  <export>
+    <flexbe_behaviors />
+  </export>
+</package>

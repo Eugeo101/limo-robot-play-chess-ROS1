@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<behavior name="Play Chess Match">
+
+	<executable package_path="behavior_play_chess_match.play_chess_match_sm" class="PlayChessMatchSM" />
+	<tagstring>chess,limo,mycobot</tagstring>
+	<author>Ahmed Ayman</author>
+	<date>Sat Dec 19 2026</date>
+	<description>
+		Autonomous LIMO Pro + myCobot 280 Chess Match (Auto-detects Robot WHITE [ArUco 0,1]
+		vs BLACK [ArUco 2,3] on 180-deg rotated board). Uses Stockfish UCI, MoveIt Cartesian
+		pick-and-place, LiDAR + IMU + odom presets, ArUco solvePnP, and 3D RGB-D multi-view fusion.
+	</description>
+
+	<!-- Contained Behaviors -->
+
+	<!-- Available Parameters -->
+	<params>
+
+		<param type="numeric" name="settle_time" default="2.0" label="Camera Settle Time [s]" hint="Seconds to wait after arriving at an observe pose before fusing the view.">
+			<min value="1" />
+			<max value="6" />
+		</param>
+
+		<param type="numeric" name="max_occluded" default="2" label="Max Occluded Squares" hint="Trigger observe_left/right multi-view fusion if more squares have confidence &lt; 0.5.">
+			<min value="0" />
+			<max value="20" />
+		</param>
+
+	</params>
+
+</behavior>
