@@ -1,0 +1,11 @@
+moveit_setup_assistant_config:
+  URDF:
+    package: robot_description
+    relative_path: urdf/limo_mycobot_camera.xacro
+    xacro_args: ""
+  SRDF:
+    relative_path: config/limo_mycobot_camera.srdf
+  CONFIG:
+    author_name: Ahmed Ayman
+    author_email: ahmedayman58134@gmail.com
+    generated_timestamp: 1797398376
