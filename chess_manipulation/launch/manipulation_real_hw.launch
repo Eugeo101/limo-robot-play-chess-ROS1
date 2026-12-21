@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!--
+  Part C (Real Hardware): Real LIMO Pro Base Preset Driver + Real myCobot 280 Pick-and-Place.
+  Leaves Gazebo manipulation.launch 100% untouched.
+
+    roslaunch chess_manipulation manipulation_real_hw.launch
+-->
+<launch>
+  <arg name="config" default="$(find chess_gazebo)/config/board_real_hw.yaml"/>
+  <arg name="imu_topic" default="/imu"/>
+
+  <rosparam command="load" file="$(arg config)" ns="/chess_hw"/>
+
+  <node pkg="chess_manipulation" type="base_driver_real_hw.py"
+        name="base_driver_real_hw" args="--server" output="screen">
+    <param name="imu_topic" value="$(arg imu_topic)"/>
+  </node>
+
+  <node pkg="chess_manipulation" type="pick_place_node_real_hw.py"
+        name="pick_place_node_real_hw" args="--server" output="screen"/>
+</launch>

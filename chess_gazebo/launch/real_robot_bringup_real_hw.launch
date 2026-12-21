@@ -1,0 +1,60 @@
+<?xml version="1.0"?>
+<!--
+  Part C (Real Hardware): Physical AgileX LIMO Pro + myCobot 280 Hardware Bringup.
+  Leaves Gazebo sim_world.launch 100% untouched!
+
+    roslaunch chess_gazebo real_robot_bringup_real_hw.launch port_arm:=/dev/ttyACM0 baud_arm:=115200
+    roslaunch chess_gazebo real_robot_bringup_real_hw.launch dry_run:=true  # test without moving motors!
+
+  Note: Launch your vendor camera (astra_camera / orbbec_camera dabai.launch) and LiDAR
+  (ydlidar_ros / ydlidar_ros_driver) in separate terminals so you can verify each sensor cleanly!
+-->
+<launch>
+  <arg name="config" default="$(find chess_gazebo)/config/board_real_hw.yaml"/>
+  <arg name="start_base" default="true"/>
+  <arg name="start_arm" default="true"/>
+  <arg name="port_base" default="ttyTHS1"/>
+  <arg name="port_arm" default="/dev/ttyACM0"/>
+  <arg name="baud_arm" default="115200"/>
+  <arg name="arm_speed" default="30"/>
+  <arg name="dry_run" default="false"/>
+  <arg name="rviz" default="false"/>
+
+  <param name="/use_sim_time" value="false"/>
+  <rosparam command="load" file="$(arg config)" ns="/chess_hw"/>
+  <!-- Mirror under /chess_sim/board so shared RViz map publisher & FlexBE log helper read real board -->
+  <rosparam command="load" file="$(arg config)" ns="/chess_sim"/>
+
+  <!-- 1. Unified URDF + TF publisher (base_footprint -> base_link -> laser_link, camera_link, joint1..tcp_link) -->
+  <param name="robot_description"
+         command="$(find xacro)/xacro '$(find robot_description)/urdf/limo_mycobot_camera.xacro' robot_namespace:=/"/>
+  <node pkg="robot_state_publisher" type="robot_state_publisher" name="robot_state_publisher">
+    <param name="publish_frequency" value="50.0"/>
+  </node>
+
+  <!-- 2. Real AgileX LIMO Pro Mobile Base (/cmd_vel, /odom, /imu, odom->base_footprint TF) -->
+  <include if="$(arg start_base)" file="$(find limo_base)/launch/limo_base.launch">
+    <arg name="port_name" value="$(arg port_base)"/>
+    <arg name="odom_frame" value="odom"/>
+    <arg name="base_frame" value="base_footprint"/>
+    <arg name="pub_odom_tf" value="true"/>
+    <arg name="use_mcnamu" value="false"/>
+  </include>
+
+  <!-- 3. Real Elephant Robotics myCobot 280 + Parallel Gripper Driver -->
+  <include if="$(arg start_arm)" file="$(find robot_gripper_controller)/launch/real_arm_real_hw.launch">
+    <arg name="port" value="$(arg port_arm)"/>
+    <arg name="baud" value="$(arg baud_arm)"/>
+    <arg name="speed" value="$(arg arm_speed)"/>
+    <arg name="dry_run" value="$(arg dry_run)"/>
+    <arg name="load_description" value="false"/>
+  </include>
+
+  <!-- 4. Live RViz /map + 3D calibrated board & preset overlay -->
+  <node pkg="chess_gazebo" type="chess_map_publisher.py" name="chess_map_publisher" output="screen">
+    <rosparam command="load" file="$(arg config)"/>
+  </node>
+
+  <node if="$(arg rviz)" pkg="rviz" type="rviz" name="rviz"
+        args="-d $(find robot_description)/rviz/limo_chess.rviz" output="screen"/>
+</launch>

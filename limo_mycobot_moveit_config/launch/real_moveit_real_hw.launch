@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<!--
+  Part C (Real Hardware): Launch MoveIt 1 connected to real myCobot 280 driver
+  (`mycobot_driver_real_hw.py`). Keeps Gazebo sim_moveit.launch 100% untouched.
+
+    roslaunch limo_mycobot_moveit_config real_moveit_real_hw.launch rviz:=false
+-->
+<launch>
+  <arg name="rviz" default="false"/>
+  <arg name="debug" default="false"/>
+  <arg name="pipeline" default="ompl"/>
+
+  <param name="/use_sim_time" value="false"/>
+
+  <env name="ROSCONSOLE_CONFIG_FILE"
+       value="$(find limo_mycobot_moveit_config)/config/rosconsole.config"/>
+
+  <include file="$(find limo_mycobot_moveit_config)/launch/move_group.launch">
+    <arg name="allow_trajectory_execution" value="true"/>
+    <arg name="moveit_controller_manager" value="simple"/>
+    <arg name="load_robot_description" value="false"/>
+    <arg name="info" value="true"/>
+    <arg name="debug" value="$(arg debug)"/>
+    <arg name="pipeline" value="$(arg pipeline)"/>
+  </include>
+
+  <include if="$(arg rviz)" file="$(find limo_mycobot_moveit_config)/launch/moveit_rviz.launch">
+    <arg name="rviz_config" value="$(find robot_description)/rviz/limo_chess.rviz"/>
+    <arg name="debug" value="$(arg debug)"/>
+  </include>
+</launch>

@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<!--
+  Part C (Real Hardware): Elephant Robotics myCobot 280 + Parallel Gripper Driver Launch.
+  Keeps Gazebo sim_controllers.launch 100% untouched.
+
+    roslaunch robot_gripper_controller real_arm_real_hw.launch port:=/dev/ttyACM0 baud:=115200
+    roslaunch robot_gripper_controller real_arm_real_hw.launch dry_run:=true  # safe software dry-run!
+
+  Prerequisite on LIMO Jetson: pip3 install pymycobot
+-->
+<launch>
+  <arg name="port" default="/dev/ttyACM0"/>
+  <arg name="baud" default="115200"/>
+  <arg name="speed" default="30"/>
+  <arg name="gripper_speed" default="45"/>
+  <arg name="goal_tolerance" default="0.05"/>
+  <arg name="dry_run" default="false"/>
+  <arg name="load_description" default="true"/>
+
+  <param if="$(arg load_description)" name="robot_description"
+         command="$(find xacro)/xacro '$(find robot_description)/urdf/limo_mycobot_camera.xacro' robot_namespace:=/"/>
+
+  <node if="$(arg load_description)" pkg="robot_state_publisher"
+        type="robot_state_publisher" name="robot_state_publisher">
+    <param name="publish_frequency" value="50.0"/>
+  </node>
+
+  <node pkg="robot_gripper_controller" type="mycobot_driver_real_hw.py"
+        name="mycobot_driver_real_hw" output="screen">
+    <param name="port" value="$(arg port)"/>
+    <param name="baud" value="$(arg baud)"/>
+    <param name="speed" value="$(arg speed)"/>
+    <param name="gripper_speed" value="$(arg gripper_speed)"/>
+    <param name="goal_tolerance" value="$(arg goal_tolerance)"/>
+    <param name="dry_run" value="$(arg dry_run)"/>
+  </node>
+</launch>

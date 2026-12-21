@@ -1,0 +1,59 @@
+# Part C (Real Hardware): Physical AgileX LIMO Pro + myCobot 280 Chess Match Configuration.
+# Separate from board_sim.yaml so Gazebo simulation stays 100% untouched!
+# Run `rosrun chess_perception calibrate_board_real_hw.py` when standing in front of the real
+# table to auto-measure exact (board_x, board_y, board_z, board_yaw) from the real printed ArUco markers!
+
+board:
+  human_color: black            # 'black' (Robot=WHITE, ArUco [0,1] in front) or 'white' (Robot=BLACK, ArUco [2,3])
+  square_size: 0.034            # Measure your real printed/wooden board: total 8-square width / 8 [m]
+  piece_waist_diameter: 0.014   # Measure real piece grip waist diameter with caliper/ruler [m]
+  piece_neighbor_radius: 0.0085 # Conservative adjacent piece radius at jaw height [m]
+  king_height: 0.058            # Measure tallest real piece (King) height [m]
+  board_x: 0.400                # Auto-calibrated by calibrate_board_real_hw.py [m]
+  board_y: 0.000
+  board_z: 0.120                # Exact height of real chessboard playing surface above floor [m]
+  board_yaw: -1.5708            # -1.5708 = Robot WHITE ([0,1] front) | +1.5708 = Robot BLACK ([2,3] front)
+  table_strip_x: 0.075
+  table_side_margin: 0.012
+  table_graveyard_margin: 0.064
+  graveyard_x: 0.160            # Always on Robot's RIGHT side (flip signs if board_yaw = +1.5708)
+  graveyard_y: -0.119
+  graveyard_dx: 0.024
+  graveyard_dy: 0.034
+  graveyard_rows: 8
+  graveyard_slots: 16
+  grasp_height: 0.038           # TCP height above board during grasp [m]
+  travel_height: 0.078          # TCP clearance height above board while carrying [m]
+  observe_x: 0.0
+  observe_y: -0.04
+  observe_height: 0.14
+
+aruco:
+  dictionary: DICT_4X4_50
+  marker_size: 0.044            # EXACT printed black-border outer square size [m] (measure with ruler!)
+  marker_ids: [0, 1, 2, 3]
+
+# Real-hardware tuning & safety parameters (never used in Gazebo!)
+real_hw:
+  localization_mode: odom_imu   # 'odom_imu' (works in ANY room + ArUco re-anchor!) or 'amcl' (requires SLAM map)
+  aruco_reanchor: true          # Zeroes wheel-odom drift using real ArUco board pose at observe_front!
+  z_grasp_trim: 0.000           # Fine vertical grasp trim [m] (+0.002 = 2 mm higher, -0.002 = 2 mm lower)
+  arm_vel_scale: 0.35           # Conservative real myCobot speed scaling (raise to 0.50 once verified)
+  arm_acc_scale: 0.30
+  base_max_v: 0.16              # Conservative real LIMO Pro linear speed [m/s]
+  base_max_w: 0.85              # Conservative real LIMO Pro angular speed [rad/s]
+  lidar_stop_dist: 0.22         # Emergency LiDAR obstacle stop distance in open corridor [m]
+  white_black_v_thresh: 115.0   # Camera brightness threshold separating White vs Black pieces (tune for room lighting)
+  gripper_dwell_s: 0.60         # Physical squeeze/release settle time [s]
+
+base_presets:
+  observe_front:   {x: -0.160, y:  0.000, yaw:  0.0}
+  observe_left:    {x:  0.400, y:  0.520, yaw: -1.5708}
+  observe_right:   {x:  0.400, y: -0.520, yaw:  1.5708}
+  play_front:      {x:  0.000, y:  0.000, yaw:  0.0}
+  play_left_near:  {x:  0.345, y:  0.251, yaw:  0.0}
+  play_left:       {x:  0.430, y:  0.251, yaw:  0.0}
+  play_left_far:   {x:  0.515, y:  0.251, yaw:  0.0}
+  play_right_near: {x:  0.345, y: -0.303, yaw:  0.0}
+  play_right:      {x:  0.430, y: -0.303, yaw:  0.0}
+  play_right_far:  {x:  0.515, y: -0.303, yaw:  0.0}

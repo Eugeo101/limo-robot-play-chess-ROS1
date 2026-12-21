@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<!--
+  Part C (Real Hardware): Complete Real-Robot Chess Match Software Stack.
+  Launches Real RGB-D Perception + Real LIMO Base & MoveIt Pick-Place + Real Stockfish Engine.
+  Leaves Gazebo full_match_nodes.launch 100% untouched!
+
+    roslaunch chess_engine full_match_real_hw.launch
+-->
+<launch>
+  <arg name="config" default="$(find chess_gazebo)/config/board_real_hw.yaml"/>
+  <arg name="imu_topic" default="/imu"/>
+  <arg name="robot_color" default="auto"/>
+
+  <include file="$(find chess_perception)/launch/perception_real_hw.launch">
+    <arg name="config" value="$(arg config)"/>
+  </include>
+
+  <include file="$(find chess_manipulation)/launch/manipulation_real_hw.launch">
+    <arg name="config" value="$(arg config)"/>
+    <arg name="imu_topic" value="$(arg imu_topic)"/>
+  </include>
+
+  <include file="$(find chess_engine)/launch/engine_real_hw.launch">
+    <arg name="config" value="$(arg config)"/>
+    <arg name="robot_color" value="$(arg robot_color)"/>
+  </include>
+</launch>
